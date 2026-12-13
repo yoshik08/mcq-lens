@@ -1,114 +1,130 @@
 # MCQ Lens
 
-A Chrome extension (Manifest V3, TypeScript, WXT) for practice pages. It finds the multiple-choice questions you can see, asks **Google AI Mode in your own signed-in Chrome**, and highlights the suggested option right on the page.
+**See the likely answer while you practise.** MCQ Lens is a Chrome extension
+that spots the multiple-choice questions on your practice pages, asks Google AI
+Mode in your own browser, and highlights the suggested option right where it
+is. You still pick and submit every answer yourself.
 
-It **only highlights**. It never selects, clicks or submits anything.
+<p align="center">
+  <img src="docs/screenshots/quiz.png" width="760" alt="A Cell Biology practice page with three questions. MCQ Lens has drawn green boxes around Mitochondria (B), White blood cells (C), and Neon and Argon (A and C) for the select-all question. A small dark panel in the corner lists all three answers.">
+</p>
 
-- No API keys, no backend: it opens AI Mode in one background tab of your browser and reads the answer.
-- It runs only on the domains you allow (default: `localhost`, `127.0.0.1`) and is **off** until you switch it on.
+| | |
+|---|---|
+| **Version** | 1.1.0 |
+| **Browser** | Chrome 114+ (Manifest V3) |
+| **Needs** | A Google account signed in to Chrome with AI Mode available |
+| **Costs** | Nothing. No API keys, no servers, no accounts. |
 
-## Install
+## What's new in 1.1
+
+- **Works on real quiz sites.** Moodle, Canvas and Google Forms layouts, tables, dropdowns, image options, web components and quizzes inside iframes.
+- **The answer panel moves out of the way.** It picks a screen corner that covers no option.
+- **Much tougher.** One bad question no longer holds up the rest. A solved CAPTCHA resumes in seconds. Closing the Google tab, or Chrome restarting the extension, no longer loses questions.
+- **Stays on screen.** Pages that rebuild themselves or try to hide overlays can't knock the highlight off.
+
+Full list: [PROGRESS.md](PROGRESS.md).
+
+## What it does
+
+- **Uses your own Google.** Questions go to [Google AI Mode](https://www.google.com/search?udm=50) in a background tab of *your* browser, signed in as you. No API key and no middleman.
+- **Highlights, never answers for you.** A box and a letter go around the suggested option. It never ticks a box, clicks a button or submits a form.
+- **Hands-free.** No clicks or shortcuts: answers appear as soon as questions are on screen and update when the page moves to the next question.
+- **Reads real quiz pages.** Radio buttons, checkboxes ("select all that apply" gets every right option), dropdowns, plain `A) B) C)` text, button quizzes and image options. LMS boilerplate like "Select one:" is never mistaken for the question.
+- **Stays out of the way.** Clicks pass straight through the overlay. It sits above pop-up dialogs and fullscreen. The page's own styles can't touch it.
+- **One question, one search.** Answers are cached, the same question in two tabs is searched once, and searches never overlap.
+- **Careful with your data.** Only the question and its options are sent. E-mails, card numbers, phone numbers, links and tokens are blanked out first.
+- **Only where you say.** It's off until you switch it on, and only runs on the sites you allow.
+
+<table>
+  <tr>
+    <td width="46%" valign="top"><img src="docs/screenshots/popup.png" alt="The popup: an on/off switch, the current site learn.example.edu with a Remove button, the status 'Watching this page every 5s.', and a Settings button."><br><sub><b>Popup.</b> On/off and allow this site.</sub></td>
+    <td width="54%" valign="top"><img src="docs/screenshots/settings.png" alt="The settings page: Enabled switch, refresh interval, allowed domains list, highlight color, overlay opacity slider and answer cache with a Clear button."><br><sub><b>Settings.</b> Interval, sites, colour, opacity.</sub></td>
+  </tr>
+</table>
+
+## Get started
+
+You need [Node.js](https://nodejs.org) 20+ to build it.
 
 ```bash
+cd mcq-lens
 npm install
 npm run build
 ```
 
-1. Open `chrome://extensions`, turn on **Developer mode**.
-2. **Load unpacked** → pick `.output/chrome-mv3`.
-3. Make sure you're signed in to Google in this Chrome, and that `https://www.google.com/search?udm=50&q=hi` shows AI Mode.
-4. Click the toolbar icon → switch **on** → **Allow** for the current site.
+1. Open `chrome://extensions` and turn on **Developer mode** (top right).
+2. Click **Load unpacked** and pick the `.output/chrome-mv3` folder.
+3. Make sure you're signed in to Google in this Chrome and that
+   [AI Mode](https://www.google.com/search?udm=50&q=hello) opens for you.
+4. Open a practice page, click the MCQ Lens icon, switch it **on** and press **Allow**.
 
-After code changes run `npm run build` again and press the reload icon on the extension card.
+Answers show up within a few seconds. The first time, a Google tab opens quietly in the background. Leave it there; MCQ Lens reuses it.
 
-## How it works
+**Try it on the built-in practice pages:** run `npm run pages`, allow
+`127.0.0.1` in the popup, and open <http://127.0.0.1:5177/demo.html>.
 
-```
-page (content script)                     background (service worker)               AI Mode tab (background)
-─────────────────────                     ───────────────────────────               ─────────────────────────
-scan on load, DOM change,                 cache hit? → answer right away
-and every N seconds          ── ask ──▶   already queued? → just add this tab
-extract question + options                else queue (one search at a time,
-redact e-mails/cards/phones               ≥2.5 s apart)                ── navigate ──▶  google.com/search?udm=50&q=…
-                                                                                         "Answer only with the correct option…"
-                                          poll the tab every 0.6 s     ◀── read ──      [data-scope-id=turn][data-complete]
-                                          wait for complete + stable text                [data-container-id=main-col] text
-draw highlight + panel       ◀── answer   match "B) Paris" / "B" / "Paris"
-(closed Shadow DOM, top layer)            to an option, cache it
-```
-
-**Finding questions** (`utils/extract.ts`), on any page, in every frame, including inside open shadow roots (web components):
-
-- radio/checkbox groups: `fieldset > legend`, `label[for]`, wrapping labels, `aria-labelledby`, table rows, and bare `<input> text<br>` markup (highlighted as a text range)
-- ARIA `role=radiogroup` / `listbox` / `group` (Google Forms style)
-- `<select>` dropdowns (placeholder like "Choose..." skipped; the dropdown is boxed and the panel shows the answer)
-- plain text options that start with `A)`, `(b)`, `C.`, `1)`…
-- short `ul`/`ol` lists or button groups right after a line ending in `?` or `:`
-- image-only options are read by their `alt` text
-
-LMS boilerplate such as Moodle's "Select one:" or Canvas's "Group of answer choices" is never taken as the question. Text in `nav`/`header`/`footer` never is either, and option groups inside `nav`/`aside` (shop filters) are ignored. Tested on Moodle-, Canvas- and Google-Forms-style markup (`test-pages/realistic/`).
-
-Checkbox groups are "pick all that apply" and can get more than one highlight. Up to 12 questions per frame are handled, nearest to the screen first.
-
-**The overlay** (`utils/overlay.ts`) is a `<mcq-lens-overlay>` element with a **closed** shadow root, `z-index: 2147483647`, and `pointer-events: none`. Its host styles are inline `!important`, so page CSS can't hide it. It sits in the browser's **top layer** (`popover="manual"`), so it stays above modal dialogs and fullscreen, and if a page script removes it, it is put back immediately. It never takes a click. It shows a box around each suggested option plus a small panel in the bottom-right with every question's answer (or `…` while searching).
-
-**Keeping up with the page** (`entrypoints/content.ts`): a MutationObserver triggers a rescan at most every 0.5 s (throttled, so pages that never stop changing still get rescanned). The gap grows automatically if a scan is slow, capping the cost at ~5% of one core. The refresh interval is a backstop on top of that.
-
-**Failure handling** (`entrypoints/background.ts`): one search at a time, ≥2.5 s apart. A question is never searched twice: answers are cached, and duplicate asks from several tabs are merged. An error page is detected within ~6 s, a closed AI tab immediately, and no answer within 25 s is a timeout. Failed questions are retried at most twice (after 20 s, then 40 s). If Chrome restarts the background worker mid-queue, pages re-ask after 45 s and the work continues.
+After pulling changes, run `npm run build` again and press the reload icon on
+the extension's card.
 
 ## Settings
 
-Popup: ON/OFF and Allow/Remove for the current site. **Settings** page:
-
-| Setting | Default | Notes |
+| Setting | Default | |
 |---|---|---|
-| Enabled | off | master switch |
-| Refresh interval | 5 s | rescan period (2–3600). DOM changes are picked up right away anyway. |
-| Allowed domains | `localhost`, `127.0.0.1` | one per line, subdomains included; `file://` for local files (also tick *Allow access to file URLs*); `*` = every site |
-| Highlight color | green | |
-| Overlay opacity | 90 % | applies to boxes and panel |
-| Answer cache | | kept until Chrome closes; **Clear** forces new searches |
-| Advanced → Search URL prefix | Google AI Mode | only for testing against the mock server |
+| Enabled | Off | Master switch, same as the popup. |
+| Refresh interval | 5 s | How often the page is rescanned (2–3600 s). Changes on the page are picked up right away anyway. |
+| Allowed domains | `localhost`, `127.0.0.1` | One per line; subdomains included. `file://` for local files (also tick *Allow access to file URLs* on the extension card); `*` for every site. |
+| Highlight color | Green | |
+| Overlay opacity | 90% | Boxes and panel. |
+| Answer cache | | Kept until Chrome closes. **Clear** asks again. |
 
-## Privacy and safety
+## FAQ
 
-- Text sent to Google is only the question and its options. E-mail addresses, links, card-like numbers, phone numbers and long tokens are replaced with `[email]`, `[link]`, `[number]`, `[phone]`, `[token]`. Radio/checkbox groups inside a `<form>` that also has a password, e-mail, phone or card field are skipped entirely.
-- Nothing is stored except your settings (`storage.local`) and the answer cache (`storage.session`, cleared when Chrome closes).
-- If Google shows a **CAPTCHA, cookie-consent or sign-in page**, the extension pauses for 60 s and the on-page panel tells you to deal with it in the MCQ Lens Google tab. It never solves or bypasses these itself.
-- The AI tab is never navigated while you're looking at it: if you switch to it, the next search opens a fresh background tab.
+**Does it pick or submit answers for me?**
+No. It only draws on top of the page, and the overlay can't even receive clicks.
 
-## Development
+**Do I need an API key or an account?**
+No. It uses Google AI Mode in your own signed-in Chrome, the same as typing the question into Google yourself.
+
+**Why did a Google tab open?**
+That's where the questions are asked. It opens in the background and gets reused. If you switch to it, MCQ Lens leaves it alone and uses a fresh tab for the next question.
+
+**Google is showing a CAPTCHA.**
+The panel on the page tells you when that happens. Solve it in the Google tab yourself; answers continue a few seconds later. MCQ Lens never solves or skips CAPTCHAs.
+
+**Is the highlighted answer always right?**
+No. It's what Google's AI suggests, and AI can be wrong. Use it to check your reasoning, not as the final word.
+
+**Which quiz sites work?**
+Anything that shows questions as normal web page content: Moodle, Canvas and Google Forms style pages, plain HTML quizzes, tables, dropdowns and quiz apps with button options. Questions drawn on a `<canvas>`, or shown only as images with no alt text, can't be read.
+
+**Can I use it on a graded test?**
+Only where outside help is allowed. It's built for practice and self-study.
+
+## Permissions
+
+| Permission | Why |
+|---|---|
+| Access to sites (`<all_urls>`) | To read questions on the sites *you* allow (it exits immediately everywhere else) and to read the answer from the Google tab. |
+| `tabs` | To open and reuse the one background Google tab. |
+| `scripting` | To read the answer text from that tab. |
+| `storage` | Your settings, and the answer cache (cleared when Chrome closes). |
+
+## Privacy
+
+- Nothing goes anywhere except Google, through your own browser, and only the question and its options.
+- No analytics, no tracking, no servers of its own.
+- Stored on your computer only: your settings, plus the answers from this browser session.
+
+## For developers
 
 ```bash
-npm run dev        # WXT dev mode with hot reload
-npm run typecheck  # tsc
-npm test           # unit tests (vitest + jsdom): extraction, matching, redaction, settings
-npm run e2e        # build + full browser test against local pages and a mock AI Mode
-npm run pages      # serve the practice pages yourself at http://127.0.0.1:5177/
-node tests/e2e/live-google.mjs   # real Google, signed-out profile (usually gets a CAPTCHA, see PROGRESS.md)
+npm run dev        # hot-reload development build
+npm test           # 90 unit tests
+npm run e2e        # 41 browser checks against a mock AI Mode
+npm run test:all   # everything, incl. the hidden-tab and stress suites
 ```
 
-`npm run e2e` runs headless (no window appears). It loads the built extension and checks **41** things on the pages in `test-pages/`, using screenshot pixels to confirm the right option is boxed and the wrong ones aren't. Coverage: radio forms, label-for, plain-text options, lists, button quizzes, ARIA groups, multi-select checkboxes, a question changing in place, a modal `<dialog>`, redaction, cache/no-duplicate searches, one search at a time, live color change, domain filter, master switch, and never checking or submitting anything. Screenshots land in `tests/e2e/artifacts/`.
+How it works, the failure handling and the test suites are described in [docs/TECHNICAL.md](docs/TECHNICAL.md). Progress and known limits are in [PROGRESS.md](PROGRESS.md).
 
-To try it by hand: `npm run pages`, then allow `127.0.0.1` in the popup. With the real Google provider you get real answers. Set *Advanced → Search URL prefix* to `http://127.0.0.1:5177/mock-ai/search?udm=50&q=` for canned offline answers.
-
-## Layout
-
-```
-entrypoints/background.ts   queue, dedupe, cache, AI tab, polling, backoff
-entrypoints/content.ts      scan loop, MutationObserver, overlay wiring
-entrypoints/popup/          ON/OFF + per-site allow
-entrypoints/options/        settings page
-utils/extract.ts            question/option detection
-utils/match.ts              AI reply → option index(es)
-utils/aimode.ts             snapshot function injected into the AI Mode tab
-utils/overlay.ts            shadow-DOM overlay
-utils/redact.ts             personal-data scrubbing
-utils/settings.ts           settings schema, domain matching
-test-pages/                 practice MCQ pages
-tests/unit, tests/e2e       tests (mock AI Mode in tests/e2e/serve.mjs)
-```
-
-## If Google changes AI Mode
-
-All Google-specific reading is in `utils/aimode.ts` (`snapshotAiMode`). The selectors were taken from the live page on 2026-12-13. If they stop matching, a fallback reads `[role=main]` minus the echoed prompt. Check the live DOM and update that one function.
+Built with [WXT](https://wxt.dev) and TypeScript.

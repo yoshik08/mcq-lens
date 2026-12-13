@@ -25,6 +25,10 @@ export const ANSWERS = [
   ['prime numbers', 'A, C'],
   ['boiling point of water', 'B) 100 °C'],
   ['pumps blood', 'B) Heart'],
+  // demo.html (README screenshots)
+  ['powerhouse of the cell', 'B) Mitochondria'],
+  ['blood cells fight infection', 'C) White blood cells'],
+  ['noble gases', 'A) Neon, C) Argon'],
 ];
 
 export const stats = { requests: [], maxConcurrent: 0, active: 0 };

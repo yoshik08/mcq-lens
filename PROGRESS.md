@@ -27,6 +27,7 @@ Ran a much harsher round of tests: real LMS markup, a large set of AI reply form
 | 19 | captcha stress | Solving the CAPTCHA still waited out the full 60 s backoff | Tab watched during backoff; resumes within seconds |
 | 20 | tab-closed stress | Closing the AI tab mid-search cost 78 s | Closed tab detected immediately and retried at once in a fresh tab |
 | 21 | user-views-ai-tab stress | An AI tab you were viewing got navigated away if its window wasn't focused (switched app, second monitor) | Any AI tab that is its window's shown tab counts as in use; a fresh background tab is used |
+| 22 | README screenshots | The answer panel sat in the bottom-right corner over the options; "1.Which" was missing a space | Panel picks the first corner that covers no option (fades if none); spacing fixed after leading numbers |
 
 Test bugs fixed along the way: the leak check matched "Jane Austen"; stress pages inlined a helper as `${fn}(i)` (parsed as an arrow function, so no option was right); the pixel helper timed out on re-rendered nodes.
 

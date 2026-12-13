@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chapter 3 practice · Cell biology</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --ink:#16181d; --muted:#6b7280; --line:#e5e7eb; --brand:#1d4ed8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:#f6f7f9; }
+  header { background:#fff; border-bottom:1px solid var(--line); }
+  .bar { max-width:880px; margin:0 auto; padding:14px 24px; display:flex; align-items:center; gap:12px; }
+  .logo { width:28px; height:28px; border-radius:8px; background:var(--brand); }
+  .bar b { font-size:15px; } .bar span { color:var(--muted); font-size:13px; }
+  main { max-width:880px; margin:28px auto 60px; padding:0 24px; }
+  h1 { font-size:24px; letter-spacing:-.01em; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 22px; font-size:14px; }
+  .q { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin-bottom:16px; }
+  .q legend { font-weight:600; font-size:15.5px; padding:0; margin-bottom:10px; }
+  fieldset { border:0; padding:0; margin:0; }
+  .num { color:var(--muted); font-weight:500; margin-right:6px; }
+  label { display:flex; align-items:center; gap:10px; padding:9px 12px; border:1px solid var(--line); border-radius:10px; margin:7px 0; cursor:pointer; }
+  label:hover { background:#fafafa; }
+  input { accent-color:var(--brand); width:16px; height:16px; margin:0; }
+  .hint { color:var(--muted); font-size:13px; margin:-4px 0 8px; }
+  .actions { display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
+  button { font:inherit; border:0; border-radius:10px; padding:10px 18px; background:var(--brand); color:#fff; font-weight:600; }
+  .muted { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="logo"></div><b>Cell Biology 101</b><span>· Practice set</span></div></header>
+<main>
+  <h1>Chapter 3 practice</h1>
+  <p class="sub">Ungraded. Try each question, then check your reasoning.</p>
+  <form onsubmit="event.preventDefault()">
+    <div class="q"><fieldset>
+      <legend><span class="num">1.</span>Which organelle is known as the powerhouse of the cell?</legend>
+      <label><input type="radio" name="q1"> Nucleus</label>
+      <label><input type="radio" name="q1"> Mitochondria</label>
+      <label><input type="radio" name="q1"> Ribosome</label>
+      <label><input type="radio" name="q1"> Golgi apparatus</label>
+    </fieldset></div>
+    <div class="q"><fieldset>
+      <legend><span class="num">2.</span>Which blood cells fight infection?</legend>
+      <label><input type="radio" name="q2"> Red blood cells</label>
+      <label><input type="radio" name="q2"> Platelets</label>
+      <label><input type="radio" name="q2"> White blood cells</label>
+      <label><input type="radio" name="q2"> Plasma</label>
+    </fieldset></div>
+    <div class="q"><fieldset>
+      <legend><span class="num">3.</span>Which of these are noble gases?</legend>
+      <p class="hint">Select all that apply.</p>
+      <label><input type="checkbox" name="q3"> Neon</label>
+      <label><input type="checkbox" name="q3"> Oxygen</label>
+      <label><input type="checkbox" name="q3"> Argon</label>
+      <label><input type="checkbox" name="q3"> Nitrogen</label>
+    </fieldset></div>
+    <div class="actions"><button type="submit">Check answers</button><span class="muted">3 questions · not timed</span></div>
+  </form>
+</main>
+</body>
+</html>

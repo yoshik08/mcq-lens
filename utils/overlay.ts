@@ -79,6 +79,7 @@ export class Overlay {
         }
         .panel {
           position: fixed; right: 12px; bottom: 12px; max-width: min(340px, 45vw);
+          transition: opacity .15s;
           max-height: 40vh; overflow: hidden;
           background: rgba(0,0,0,.86); color: #f5f5f5;
           border: 1px solid rgba(255,255,255,.12); border-radius: 12px;
@@ -193,6 +194,46 @@ export class Overlay {
       }
     }
     this.boxes.replaceChildren(frag);
+    this.placePanel();
+  }
+
+  /** Put the panel in the first screen corner where it covers no option at all. */
+  private placePanel() {
+    const pr = this.panel.getBoundingClientRect();
+    if (!pr.width) return;
+    const vw = innerWidth;
+    const vh = innerHeight;
+    const M = 12;
+    const rects: DOMRect[] = [];
+    for (const item of this.items)
+      for (const a of item.optionEls) {
+        const node = a instanceof Range ? a.startContainer : a;
+        if (!node.isConnected) continue;
+        const r = a.getBoundingClientRect();
+        if (r.width && r.bottom > 0 && r.top < vh) rects.push(r);
+      }
+    const corners = [
+      { x: vw - M - pr.width, y: vh - M - pr.height, css: { right: `${M}px`, bottom: `${M}px`, left: 'auto', top: 'auto' } },
+      { x: vw - M - pr.width, y: M, css: { right: `${M}px`, top: `${M}px`, left: 'auto', bottom: 'auto' } },
+      { x: M, y: vh - M - pr.height, css: { left: `${M}px`, bottom: `${M}px`, right: 'auto', top: 'auto' } },
+      { x: M, y: M, css: { left: `${M}px`, top: `${M}px`, right: 'auto', bottom: 'auto' } },
+    ];
+    const overlap = (c: (typeof corners)[number]) =>
+      rects.reduce((sum, r) => {
+        const w = Math.min(c.x + pr.width, r.right) - Math.max(c.x, r.left);
+        const h = Math.min(c.y + pr.height, r.bottom) - Math.max(c.y, r.top);
+        return sum + (w > 0 && h > 0 ? w * h : 0);
+      }, 0);
+    let best = corners[0];
+    let bestArea = Infinity;
+    for (const c of corners) {
+      const a = overlap(c);
+      if (a < bestArea) [best, bestArea] = [c, a];
+      if (a === 0) break;
+    }
+    Object.assign(this.panel.style, best.css);
+    // nowhere free: fade it so the options underneath stay readable
+    this.panel.style.opacity = bestArea > 0 ? '0.35' : '1';
   }
 
   private renderPanel() {
@@ -211,7 +252,9 @@ export class Overlay {
       const q = document.createElement('span');
       q.className = 'q';
       // keep the page's own numbering ("3.", "Q2", "Question 1:") instead of adding ours
-      q.textContent = /^\s*(q(uestion)?\s*)?\d+\s*[.):]?/i.test(item.question) ? item.question : `${n + 1}. ${item.question}`;
+      q.textContent = /^\s*(q(uestion)?\s*)?\d+\s*[.):]?/i.test(item.question)
+        ? item.question.replace(/^(\s*(?:q(?:uestion)?\s*)?\d+[.):])(?=\S)/i, '$1 ') // "1.Which" -> "1. Which"
+        : `${n + 1}. ${item.question}`;
       const a = document.createElement('span');
       a.className = 'a';
       if (item.state === 'pending') {
