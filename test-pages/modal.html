@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Modal practice</title>
+<style>body{font:15px/1.5 system-ui;max-width:640px;margin:30px auto} dialog{border:0;border-radius:12px;padding:24px;width:420px} dialog::backdrop{background:rgba(0,0,0,.6)} label{display:block;padding:4px 0}</style></head>
+<body>
+<h1>Timed check</h1>
+<dialog id="d">
+  <fieldset style="border:0;padding:0">
+    <legend>What is the boiling point of water at sea level?</legend>
+    <label><input type="radio" name="bp"> 90 °C</label>
+    <label><input type="radio" name="bp"> 100 °C</label>
+    <label><input type="radio" name="bp"> 110 °C</label>
+    <label><input type="radio" name="bp"> 120 °C</label>
+  </fieldset>
+</dialog>
+<script>setTimeout(() => document.getElementById('d').showModal(), 300);</script>
+</body></html>

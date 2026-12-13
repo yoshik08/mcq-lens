@@ -1,0 +1,4 @@
+node_modules
+.output
+.wxt
+tests/e2e/artifacts

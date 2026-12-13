@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>MCQ Lens settings</title>
+    <meta name="manifest.open_in_tab" content="true" />
+    <link rel="stylesheet" href="~/assets/ui.css" />
+    <style>
+      body { max-width: 560px; margin: 0 auto; padding: 32px 20px 60px; }
+      .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      input[type=color] { width: 100%; height: 38px; background: #0a0a0a; border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+      input[type=range] { width: 100%; accent-color: var(--accent); }
+      #saved { transition: opacity .3s; opacity: 0; }
+      #saved.show { opacity: 1; }
+      details summary { cursor: pointer; color: var(--muted); }
+    </style>
+  </head>
+  <body class="stack">
+    <div class="row">
+      <h1>MCQ Lens</h1>
+      <span id="saved" class="muted">Saved</span>
+    </div>
+    <p class="muted" style="margin:0">
+      Finds multiple-choice questions on the sites you allow, asks Google AI Mode in your own signed-in browser, and
+      highlights the suggested option. It never selects or submits anything.
+    </p>
+
+    <div class="card row">
+      <div>
+        <div style="font-weight:550">Enabled</div>
+        <div class="muted" style="font-size:12px">Master switch, same as the popup.</div>
+      </div>
+      <label class="switch"><input id="enabled" type="checkbox" aria-label="Enabled" /><span></span></label>
+    </div>
+
+    <div class="card stack">
+      <label class="field">
+        <span>Refresh interval (seconds)</span>
+        <input id="intervalSec" type="number" min="2" max="3600" step="1" />
+        <small>How often the page is rescanned. Changes on the page are also picked up right away.</small>
+      </label>
+      <label class="field">
+        <span>Allowed domains</span>
+        <textarea id="allowedDomains" spellcheck="false"></textarea>
+        <small>One per line. Subdomains are included. <code>file://</code> for local files (also enable "Allow access to file URLs"), <code>*</code> for every site.</small>
+      </label>
+    </div>
+
+    <div class="card two">
+      <label class="field">
+        <span>Highlight color</span>
+        <input id="highlightColor" type="color" />
+      </label>
+      <label class="field">
+        <span>Overlay opacity <output id="opacityOut"></output></span>
+        <input id="overlayOpacity" type="range" min="0.1" max="1" step="0.05" />
+      </label>
+    </div>
+
+    <div class="card stack">
+      <div class="row">
+        <div>
+          <div style="font-weight:550">Answer cache</div>
+          <div class="muted" style="font-size:12px">Answers are kept until Chrome closes, so a question is only searched once.</div>
+        </div>
+        <button id="clear">Clear</button>
+      </div>
+      <details>
+        <summary>Advanced</summary>
+        <label class="field" style="margin-top:10px">
+          <span>Search URL prefix</span>
+          <input id="providerUrl" type="text" spellcheck="false" />
+          <small>The prompt is URL-encoded and appended. Leave as Google AI Mode unless you are testing.</small>
+        </label>
+        <button id="resetProvider" style="margin-top:8px">Reset to Google AI Mode</button>
+      </details>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

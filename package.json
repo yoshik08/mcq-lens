@@ -1,0 +1,29 @@
+{
+  "name": "mcq-lens",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Chrome extension: finds multiple-choice questions on allowed practice pages, asks Google AI Mode in your own session, and highlights the suggested option.",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "wxt build && node tests/e2e/run.mjs",
+    "pages": "node tests/e2e/serve.mjs",
+    "postinstall": "wxt prepare",
+    "stress": "wxt build && node tests/e2e/stress.mjs",
+    "e2e:hidden": "wxt build && node tests/e2e/hidden-tab-raw.mjs",
+    "test:all": "npm run typecheck && npm test && npm run e2e && node tests/e2e/hidden-tab-raw.mjs && node tests/e2e/stress.mjs"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "jsdom": "^31.3.0",
+    "playwright": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wxt": "^0.21.5"
+  }
+}

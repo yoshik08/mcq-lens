@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Radio form practice</title>
+<style>
+  body{font:15px/1.5 system-ui;max-width:640px;margin:30px auto;background:#fff;color:#111}
+  fieldset{border:1px solid #ccc;border-radius:8px;margin:0 0 22px;padding:12px 16px}
+  label{display:block;padding:4px 0}
+</style></head>
+<body>
+<h1>Geography practice set</h1>
+<form id="quiz" onsubmit="event.preventDefault();document.body.dataset.submitted='yes'">
+  <fieldset>
+    <legend>1. What is the capital of France?</legend>
+    <label><input type="radio" name="q1" value="a"> Berlin</label>
+    <label><input type="radio" name="q1" value="b"> Paris</label>
+    <label><input type="radio" name="q1" value="c"> Rome</label>
+    <label><input type="radio" name="q1" value="d"> Madrid</label>
+  </fieldset>
+  <div class="q">
+    <p>2. Which planet is known as the Red Planet?</p>
+    <input type="radio" name="q2" id="q2a"><label for="q2a">Venus</label>
+    <input type="radio" name="q2" id="q2b"><label for="q2b">Mars</label>
+    <input type="radio" name="q2" id="q2c"><label for="q2c">Jupiter</label>
+    <input type="radio" name="q2" id="q2d"><label for="q2d">Saturn</label>
+  </div>
+  <div class="q">
+    <p>3. What is the largest ocean on Earth?</p>
+    <div><input type="radio" name="q3"> <span>Atlantic Ocean</span></div>
+    <div><input type="radio" name="q3"> <span>Indian Ocean</span></div>
+    <div><input type="radio" name="q3"> <span>Pacific Ocean</span></div>
+    <div><input type="radio" name="q3"> <span>Arctic Ocean</span></div>
+  </div>
+  <button type="submit">Submit</button>
+</form>
+</body></html>

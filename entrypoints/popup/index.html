@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>MCQ Lens</title>
+    <link rel="stylesheet" href="~/assets/ui.css" />
+    <style>
+      body { width: 300px; padding: 12px; }
+      .site { font-size: 12px; word-break: break-all; }
+      #status { font-size: 12px; min-height: 18px; }
+      #status.warn { color: #fbbf24; }
+    </style>
+  </head>
+  <body class="stack">
+    <div class="row">
+      <h1>MCQ Lens</h1>
+      <label class="switch" title="Turn MCQ Lens on or off">
+        <input id="enabled" type="checkbox" aria-label="Enabled" />
+        <span></span>
+      </label>
+    </div>
+    <div class="card stack">
+      <div class="row">
+        <div>
+          <div class="muted" style="font-size:11px">This site</div>
+          <div class="site" id="host">—</div>
+        </div>
+        <button id="toggleSite">Allow</button>
+      </div>
+      <div id="status" class="muted"></div>
+    </div>
+    <div class="row">
+      <span class="muted" style="font-size:11px">Highlights only. Never clicks or submits.</span>
+      <button id="options">Settings</button>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
