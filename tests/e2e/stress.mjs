@@ -212,12 +212,14 @@ await withBrowser('captcha', async ({ context, sw }) => {
   control.captcha = false;
   const t0 = Date.now();
   await aiTab.goto(`${base}/mock-ai/search?udm=50&q=solved`);
-  let ok = 0;
   await page.bringToFront();
-  for (let i = 1; i <= 3; i++) if (await waitHighlighted(page, rightLabel(page, 'LONG', i), 90000)) ok++;
+  const first = await waitHighlighted(page, rightLabel(page, 'LONG', 1), 30000);
+  const firstAt = Math.round((Date.now() - t0) / 1000);
+  let ok = first ? 1 : 0;
+  for (let i = 2; i <= 3; i++) if (await waitHighlighted(page, rightLabel(page, 'LONG', i), 30000)) ok++;
   const resumed = Math.round((Date.now() - t0) / 1000);
   check('captcha: resumes by itself after it is solved', ok === 3, `${ok}/3 in ${resumed}s`);
-  check('captcha: resumes within 15s of solving (no full backoff)', resumed <= 15, `${resumed}s`);
+  check('captcha: first answer within 10s of solving (no full backoff)', first && firstAt <= 10, `${firstAt}s`);
   if (ok !== 3) {
     console.log('  cache:', JSON.stringify(Object.values(await cacheOf(sw)).map((a) => ({ ok: a.ok, i: a.indices, e: a.error, raw: a.raw?.slice(0, 30) }))));
     console.log('  searches:', stats.requests.map((q) => q.split('\n')[2]?.slice(0, 40)));
@@ -305,6 +307,38 @@ await withBrowser('idle-cost', async ({ context }) => {
   const total = w.reduce((a, s) => a + s.ms, 0);
   check('idle: scan cost while nothing changes < 1% of 20s', total < 200, `${w.length} scans, ${total.toFixed(1)}ms total`);
   check('idle: no searches when nothing changes', stats.requests.length === 12, `${stats.requests.length}`);
+});
+
+// ---------------------------------------------------------------------------
+await withBrowser('layouts', async ({ context }) => {
+  const page = await context.newPage();
+  await page.goto(`${base}/stress/bare`);
+  // the extension highlights a text range from just after the radio to the end of the text;
+  // its left border sits just right of the radio button
+  const bareOk = async (i) => {
+    const end = Date.now() + 30000;
+    while (Date.now() < end) {
+      const r = await page.evaluate((t) => {
+        const s = [...document.querySelectorAll('span.t')].find((e) => e.textContent === t);
+        const rg = document.createRange(); rg.setStartAfter(s.previousElementSibling); rg.setEndAfter(s);
+        const b = rg.getBoundingClientRect(); return { x: b.left, y: b.top, h: b.height };
+      }, `BARE-${i}`);
+      const { decodePng, isMagenta } = await import('./lib.mjs');
+      const img = decodePng(await page.screenshot());
+      if ([0.3, 0.5, 0.7].filter((f) => isMagenta(img.px(r.x - 3, r.y + r.h * f))).length >= 2) return true;
+      await sleep(400);
+    }
+    return false;
+  };
+  check('layouts: bare <input> text<br> BARE-1 (text range)', await bareOk(1));
+  check('layouts: bare <input> text<br> BARE-2 (text range)', await bareOk(2));
+  await page.goto(`${base}/stress/table`);
+  const row = (i) => page.locator(`table[data-q="TABLE-${i}"] tr`, { hasText: new RegExp(`^\\s*TABLE-${i}\\s*$`) });
+  check('layouts: table row TABLE-1', await waitHighlighted(page, row(1)));
+  check('layouts: table row TABLE-2', await waitHighlighted(page, row(2)));
+  await page.goto(`${base}/stress/select`);
+  check('layouts: dropdown boxed', await waitHighlighted(page, page.locator('#s1')));
+  check('layouts: dropdown options kept (incl. ones starting with "SELECT")', countReq('Which option says SELECT-1?') === 1 && stats.requests.find((q) => q.includes('SELECT-1?'))?.includes('SELECT-1-x0'));
 });
 
 // (The genuinely-hidden AI tab case lives in hidden-tab-raw.mjs: Playwright fakes visibility.)

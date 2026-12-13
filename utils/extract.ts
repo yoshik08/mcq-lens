@@ -301,7 +301,10 @@ function fromAria(root: Root, claimed: Set<Element>, visible: Visible): Extracte
   return out;
 }
 
-const PLACEHOLDER = /^\s*(-+|choose|select|pick|please|--)/i;
+/** "Choose...", "-- Select --", "Please pick one": whole-label prompts, not answers like "Selective breeding". */
+const PLACEHOLDER = /^\s*(?:-{2,}.*|(?:-+\s*)?(?:choose|select|pick|please)\b(?:\s+(?:one|an?|the|your)\b.*)?\s*(?:\.{2,}|…|:)?\s*-*\s*)$/i;
+const isPlaceholder = (o: HTMLOptionElement) =>
+  o.value === '' || o.disabled || (o.index === 0 && PLACEHOLDER.test(o.text));
 
 function fromSelects(root: Root, claimed: Set<Element>, visible: Visible): ExtractedMcq[] {
   const out: ExtractedMcq[] = [];
@@ -309,7 +312,7 @@ function fromSelects(root: Root, claimed: Set<Element>, visible: Visible): Extra
     if (claimed.has(sel) || !visible(sel) || sel.closest(CHROME) || sel.form?.querySelector(SENSITIVE_INPUTS)) continue;
     // drop "Choose..." / "-- select --" style placeholders and blanks
     const texts = [...sel.options]
-      .filter((o) => !(o.index === 0 && (o.value === '' || o.disabled)) && !PLACEHOLDER.test(o.text))
+      .filter((o) => !isPlaceholder(o))
       .map((o) => collapse(o.text))
       .filter(Boolean);
     if (texts.length < 2 || texts.length > 12) continue;

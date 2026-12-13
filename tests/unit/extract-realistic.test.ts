@@ -63,6 +63,19 @@ describe('real-world quiz markup', () => {
     expect(m[0].options).toEqual(['5', '6', '7', '8']);
   });
 
+  it('dropdown: placeholder variants dropped, real answers starting with "Select" kept', () => {
+    document.body.innerHTML = `
+      <label for="a">Which process creates new plant varieties?</label>
+      <select id="a"><option>-- Select --</option><option>Selective breeding</option><option>Pick-up sticks</option><option>Choosing</option></select>
+      <label for="b">Which word means "to choose"?</label>
+      <select id="b"><option value="" disabled selected>Please choose one...</option><option>Select</option><option>Ignore</option></select>`;
+    const m = extractMcqs(document);
+    expect(m.map((x) => x.options)).toEqual([
+      ['Selective breeding', 'Pick-up sticks', 'Choosing'],
+      ['Select', 'Ignore'],
+    ]);
+  });
+
   it('image-only options use alt text', () => {
     const m = load('images.html');
     expect(m).toHaveLength(1);

@@ -7,7 +7,7 @@ export type Snapshot =
   | { state: 'ok'; text: string; complete: boolean };
 
 /**
- * Runs inside the AI Mode tab via chrome.scripting.executeScript, so it must be
+ * Runs inside the AI Mode tab via browser.scripting.executeScript, so it must be
  * self-contained (no imports, no closures). It only reads the page.
  *
  * Google's markup (checked 2026-12-13): each answer is a

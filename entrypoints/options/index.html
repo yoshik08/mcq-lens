@@ -13,6 +13,7 @@
       #saved { transition: opacity .3s; opacity: 0; }
       #saved.show { opacity: 1; }
       details summary { cursor: pointer; color: var(--muted); }
+      a { color: var(--accent); }
     </style>
   </head>
   <body class="stack">
@@ -24,6 +25,15 @@
       Finds multiple-choice questions on the sites you allow, asks Google AI Mode in your own signed-in browser, and
       highlights the suggested option. It never selects or submits anything.
     </p>
+
+    <div class="card stack" id="welcome" hidden>
+      <div style="font-weight:600">Welcome to MCQ Lens</div>
+      <ol class="muted" style="margin:0;padding-left:18px">
+        <li>Make sure you're signed in to Google in this browser and that <a href="https://www.google.com/search?udm=50&amp;q=hello" target="_blank" rel="noopener">AI Mode</a> opens for you.</li>
+        <li>Switch MCQ Lens on below.</li>
+        <li>Open a practice page, click the MCQ Lens icon and press <b>Allow</b> for that site.</li>
+      </ol>
+    </div>
 
     <div class="card row">
       <div>
@@ -61,7 +71,7 @@
       <div class="row">
         <div>
           <div style="font-weight:550">Answer cache</div>
-          <div class="muted" style="font-size:12px">Answers are kept until Chrome closes, so a question is only searched once.</div>
+          <div class="muted" style="font-size:12px">Answers are kept until you close the browser, so a question is only searched once.</div>
         </div>
         <button id="clear">Clear</button>
       </div>

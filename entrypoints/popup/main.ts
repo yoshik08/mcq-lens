@@ -1,3 +1,4 @@
+import { browser } from 'wxt/browser';
 import type { Status } from '@/utils/messages';
 import { isHostAllowed, loadSettings, normalizeDomain, saveSettings } from '@/utils/settings';
 
@@ -9,7 +10,18 @@ const statusEl = $('status');
 
 let tabUrl = '';
 
+// Firefox lets users withhold or revoke site access for MV3 add-ons; without it
+// nothing works, so say so and offer to ask again.
+const ALL_SITES = { origins: ['<all_urls>'] };
+const perm = $('perm');
+$('grant').addEventListener('click', async () => {
+  await browser.permissions.request(ALL_SITES).catch(() => false);
+  render();
+});
+
 async function render() {
+  const granted = await browser.permissions.contains(ALL_SITES).catch(() => true);
+  perm.hidden = granted;
   const s = await loadSettings();
   enabled.checked = s.enabled;
   let host = '';
@@ -25,7 +37,7 @@ async function render() {
   toggleSite.textContent = allowed ? 'Remove' : 'Allow';
   toggleSite.dataset.allowed = String(allowed);
 
-  const st = (await chrome.runtime.sendMessage({ type: 'status' }).catch(() => null)) as Status | null;
+  const st = (await browser.runtime.sendMessage({ type: 'status' }).catch(() => null)) as Status | null;
   statusEl.classList.remove('warn');
   if (!s.enabled) statusEl.textContent = 'Off.';
   else if (!allowed) statusEl.textContent = 'On, but not active on this site.';
@@ -53,9 +65,9 @@ toggleSite.addEventListener('click', async () => {
   render();
 });
 
-$('options').addEventListener('click', () => chrome.runtime.openOptionsPage());
+$('options').addEventListener('click', () => browser.runtime.openOptionsPage());
 
-chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+browser.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
   tabUrl = tab?.url ?? '';
   render();
 });

@@ -72,11 +72,13 @@ export class Overlay {
           box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent);
         }
         .tag {
-          position: absolute; top: -10px; right: -10px;
+          /* beside the box, so it never sits on a neighbouring option's text */
+          position: absolute; top: 50%; right: -28px; transform: translateY(-50%);
           min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
           background: var(--c); color: #000;
           font: 700 12px/20px system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center;
         }
+        .tag.in { right: 6px; } /* no room beside it: tuck it inside the box */
         .panel {
           position: fixed; right: 12px; bottom: 12px; max-width: min(340px, 45vw);
           transition: opacity .15s;
@@ -187,7 +189,7 @@ export class Overlay {
         box.className = 'box';
         box.style.cssText = `left:${r.left - 4}px;top:${r.top - 3}px;width:${r.width + 8}px;height:${r.height + 6}px`;
         const tag = document.createElement('span');
-        tag.className = 'tag';
+        tag.className = r.right + 34 > vw ? 'tag in' : 'tag';
         tag.textContent = LETTERS[i] ?? '✓';
         box.appendChild(tag);
         frag.appendChild(box);
@@ -233,7 +235,8 @@ export class Overlay {
     }
     Object.assign(this.panel.style, best.css);
     // nowhere free: fade it so the options underneath stay readable
-    this.panel.style.opacity = bestArea > 0 ? '0.35' : '1';
+    // (a sliver of overlap with an option's padding doesn't count)
+    this.panel.style.opacity = bestArea > 0.08 * pr.width * pr.height ? '0.35' : '1';
   }
 
   private renderPanel() {

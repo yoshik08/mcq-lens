@@ -1,7 +1,7 @@
 # MCQ Lens
 
-**See the likely answer while you practise.** MCQ Lens is a Chrome extension
-that spots the multiple-choice questions on your practice pages, asks Google AI
+**See the likely answer while you practise.** MCQ Lens is a browser extension
+for Chrome and Firefox that spots the multiple-choice questions on your practice pages, asks Google AI
 Mode in your own browser, and highlights the suggested option right where it
 is. You still pick and submit every answer yourself.
 
@@ -11,19 +11,30 @@ is. You still pick and submit every answer yourself.
 
 | | |
 |---|---|
-| **Version** | 1.1.0 |
-| **Browser** | Chrome 114+ (Manifest V3) |
+| **Version** | 1.2.0 |
+| **Browsers** | Chrome 114+ and Firefox 140+ (Manifest V3) |
+| **Download** | [Latest release](https://github.com/yoshik08/mcq-lens/releases/latest) |
 | **Needs** | A Google account signed in to Chrome with AI Mode available |
 | **Costs** | Nothing. No API keys, no servers, no accounts. |
 
-## What's new in 1.1
+## What's new in 1.2
+
+- **Firefox.** The same extension now runs on Firefox 140+, tested in real Firefox with its own 69-check suite.
+- **Welcome page.** On first install, the settings open with three setup steps.
+- **Dropdown fix.** Answers that start with "Select", like "Selective breeding", were being dropped.
+- **Tidier highlights.** The letter badge now sits beside the box, so it never covers the next option. The answer panel only fades when it really covers an option.
+- **Site-access check (Firefox).** If you revoke MCQ Lens's site access, the popup says so and offers **Grant access**.
+
+<details><summary>What was new in 1.1</summary>
 
 - **Works on real quiz sites.** Moodle, Canvas and Google Forms layouts, tables, dropdowns, image options, web components and quizzes inside iframes.
 - **The answer panel moves out of the way.** It picks a screen corner that covers no option.
 - **Much tougher.** One bad question no longer holds up the rest. A solved CAPTCHA resumes in seconds. Closing the Google tab, or Chrome restarting the extension, no longer loses questions.
 - **Stays on screen.** Pages that rebuild themselves or try to hide overlays can't knock the highlight off.
 
-Full list: [PROGRESS.md](PROGRESS.md).
+</details>
+
+Full history: [CHANGELOG.md](CHANGELOG.md).
 
 ## What it does
 
@@ -45,27 +56,33 @@ Full list: [PROGRESS.md](PROGRESS.md).
 
 ## Get started
 
-You need [Node.js](https://nodejs.org) 20+ to build it.
+Store listings are on the way. Until then, download the zip for your browser
+from the [latest release](https://github.com/yoshik08/mcq-lens/releases/latest).
 
-```bash
-cd mcq-lens
-npm install
-npm run build
-```
+**Chrome / Edge / Brave**
+1. Unzip `mcq-lens-1.2.0-chrome.zip`.
+2. Open `chrome://extensions`, turn on **Developer mode** (top right), click
+   **Load unpacked** and pick the unzipped folder.
 
-1. Open `chrome://extensions` and turn on **Developer mode** (top right).
-2. Click **Load unpacked** and pick the `.output/chrome-mv3` folder.
-3. Make sure you're signed in to Google in this Chrome and that
+**Firefox**
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on…** and pick `mcq-lens-1.2.0-firefox.zip`.
+   Temporary add-ons are removed when Firefox closes. The permanent install
+   comes with the addons.mozilla.org listing.
+
+**Then, in either browser**
+1. Make sure you're signed in to Google and that
    [AI Mode](https://www.google.com/search?udm=50&q=hello) opens for you.
-4. Open a practice page, click the MCQ Lens icon, switch it **on** and press **Allow**.
+2. On first install the settings open. Switch MCQ Lens **on**.
+3. Open a practice page, click the MCQ Lens icon and press **Allow**.
 
 Answers show up within a few seconds. The first time, a Google tab opens quietly in the background. Leave it there; MCQ Lens reuses it.
 
+**Build it yourself** (Node.js 20+): `npm install`, then `npm run build`
+(Chrome, `.output/chrome-mv3`) or `npm run build:firefox` (`.output/firefox-mv3`).
+
 **Try it on the built-in practice pages:** run `npm run pages`, allow
 `127.0.0.1` in the popup, and open <http://127.0.0.1:5177/demo.html>.
-
-After pulling changes, run `npm run build` again and press the reload icon on
-the extension's card.
 
 ## Settings
 
@@ -76,7 +93,7 @@ the extension's card.
 | Allowed domains | `localhost`, `127.0.0.1` | One per line; subdomains included. `file://` for local files (also tick *Allow access to file URLs* on the extension card); `*` for every site. |
 | Highlight color | Green | |
 | Overlay opacity | 90% | Boxes and panel. |
-| Answer cache | | Kept until Chrome closes. **Clear** asks again. |
+| Answer cache | | Kept until you close the browser. **Clear** asks again. |
 
 ## FAQ
 
@@ -108,13 +125,14 @@ Only where outside help is allowed. It's built for practice and self-study.
 | Access to sites (`<all_urls>`) | To read questions on the sites *you* allow (it exits immediately everywhere else) and to read the answer from the Google tab. |
 | `tabs` | To open and reuse the one background Google tab. |
 | `scripting` | To read the answer text from that tab. |
-| `storage` | Your settings, and the answer cache (cleared when Chrome closes). |
+| `storage` | Your settings, and the answer cache (cleared when the browser closes). |
 
 ## Privacy
 
 - Nothing goes anywhere except Google, through your own browser, and only the question and its options.
 - No analytics, no tracking, no servers of its own.
 - Stored on your computer only: your settings, plus the answers from this browser session.
+- Full policy: [PRIVACY.md](PRIVACY.md).
 
 ## For developers
 
@@ -122,9 +140,13 @@ Only where outside help is allowed. It's built for practice and self-study.
 npm run dev        # hot-reload development build
 npm test           # 90 unit tests
 npm run e2e        # 41 browser checks against a mock AI Mode
-npm run test:all   # everything, incl. the hidden-tab and stress suites
+npm run e2e:firefox # the Firefox suite (real Firefox, headless)
+npm run zip        # store packages for both browsers into .output/
+npm run test:all   # everything, both browsers
 ```
 
 How it works, the failure handling and the test suites are described in [docs/TECHNICAL.md](docs/TECHNICAL.md). Progress and known limits are in [PROGRESS.md](PROGRESS.md).
 
-Built with [WXT](https://wxt.dev) and TypeScript.
+Store submission material (listing text, permission justifications, images) is in [store/](store/LISTING.md).
+
+Built with [WXT](https://wxt.dev) and TypeScript. MIT licensed, see [LICENSE](LICENSE).

@@ -1,3 +1,4 @@
+import { browser } from 'wxt/browser';
 import { GOOGLE_AI_MODE, loadSettings, saveSettings, type Settings } from '@/utils/settings';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -38,7 +39,7 @@ f.overlayOpacity.addEventListener('input', () => save({ overlayOpacity: Number(f
 f.providerUrl.addEventListener('change', () => save({ providerUrl: f.providerUrl.value.trim() }));
 $('resetProvider').addEventListener('click', () => save({ providerUrl: GOOGLE_AI_MODE }));
 $('clear').addEventListener('click', async () => {
-  await chrome.runtime.sendMessage({ type: 'clear-cache' });
+  await browser.runtime.sendMessage({ type: 'clear-cache' });
   saved.textContent = 'Cache cleared';
   saved.classList.add('show');
   setTimeout(() => {
@@ -47,7 +48,9 @@ $('clear').addEventListener('click', async () => {
   }, 1400);
 });
 
-chrome.storage.onChanged.addListener((c, area) => {
+browser.storage.onChanged.addListener((c, area) => {
   if (area === 'local' && c.settings) loadSettings().then(fill);
 });
 loadSettings().then(fill);
+
+if (location.hash === '#welcome') $('welcome').hidden = false;

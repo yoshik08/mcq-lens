@@ -1,3 +1,4 @@
+import { browser } from 'wxt/browser';
 export interface Settings {
   enabled: boolean;
   /** How often the page is rescanned for questions, in seconds. */
@@ -74,12 +75,12 @@ export function isHostAllowed(url: string, allowed: string[]): boolean {
 }
 
 export async function loadSettings(): Promise<Settings> {
-  const raw = await chrome.storage.local.get('settings');
+  const raw = await browser.storage.local.get('settings');
   return sanitizeSettings(raw.settings as Partial<Settings> | undefined);
 }
 
 export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
   const next = sanitizeSettings({ ...(await loadSettings()), ...patch });
-  await chrome.storage.local.set({ settings: next });
+  await browser.storage.local.set({ settings: next });
   return next;
 }

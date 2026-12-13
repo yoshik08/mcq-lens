@@ -4,7 +4,7 @@
     "strict": true,
     "noUnusedLocals": true,
     "noUncheckedIndexedAccess": false,
-    "types": ["chrome", "node"]
+    "types": ["node"]
   },
   "exclude": ["node_modules", ".output", "tests/e2e"]
 }

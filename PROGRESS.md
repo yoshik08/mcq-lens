@@ -1,5 +1,30 @@
 # Progress
 
+## 2026-12-14: Firefox + store readiness (v1.2.0)
+
+Ported to Firefox and tested it as hard as Chrome. Bugs found in this round:
+
+| # | Found by | Bug | Fix |
+|---|---|---|---|
+| 23 | Firefox port | `tabs.update({ url, autoDiscardable })` would make the navigation itself fail on Firefox | `autoDiscardable` set in a separate call whose error is ignored |
+| 24 | Firefox port | Firefox can withhold/revoke MV3 site access, so the extension would silently do nothing | Popup checks access and offers **Grant access** |
+| 25 | select stress page | Dropdown answers starting with "Select/Choose/Pick/Please" ("Selective breeding") were dropped as placeholders | Placeholder only if empty value, disabled, or a whole-label prompt in first place |
+| 26 | Firefox bare-text screenshot | The letter badge covered the neighbouring option on tight single-line options | Badge sits beside the box (inside only at the screen edge) |
+| 27 | store screenshots | The panel faded to 35% when it only grazed an option's padding | Fades only when overlap > 8% of the panel |
+| 28 | Firefox failures stress | One unanswerable question held the queue 25 s | Answer timeout 20 s |
+
+Firefox test harness: Playwright can't load add-ons into Firefox, so `tests/e2e/firefox.mjs` uses Puppeteer + WebDriver BiDi (`browser.installExtension`) on the installed Firefox, headless. BiDi refuses to navigate to `moz-extension://` pages; the add-on now opens its settings on first install (a real feature), and `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1` lets the script use that tab. The UUID is pinned with the `extensions.webextensions.uuids` pref.
+
+Store readiness:
+- `web-ext lint` (Mozilla addons-linter): 0 errors, 0 warnings, 0 notices.
+- No `eval`, `new Function` or remote code in either bundle; the only URL in the code is `https://www.google.com`.
+- `PRIVACY.md`, `store/LISTING.md` (listing text, permission justifications, data-use answers, reviewer notes, review risks), `store/assets/` (1280×800 screenshots, 440×280 and 1400×560 promo tiles).
+- Submitting to the stores needs the user's developer accounts (Chrome Web Store has a one-time fee); not done here.
+
+Verified (`npm run test:all`, both browsers, 2026-12-14): typecheck clean · unit 91/91 · Chrome e2e 41/41 · Chrome hidden-tab (raw CDP) pass · Chrome stress 53/53 (16 sections) · Mozilla linter 0 errors/warnings · **Firefox 69/69** (11 sections, incl. a genuinely hidden AI tab, CAPTCHA, closed tab, hostile page, shadow DOM, iframe, bare-text ranges, tables, dropdowns).
+
+Still not verified: real Google AI Mode end to end inside either browser with the extension installed (a fresh signed-out profile gets a Google CAPTCHA; the user's own signed-in browser is needed). Firefox for Android: untested, so list it for desktop only.
+
 ## 2026-12-13: intense testing round (v1.1.0)
 
 Ran a much harsher round of tests: real LMS markup, a large set of AI reply formats, stress, hostile pages, and every failure mode. Bugs found and fixed:

@@ -1,3 +1,4 @@
+import { browser } from 'wxt/browser';
 import { markStale, snapshotAiMode, type Snapshot } from '@/utils/aimode';
 import { matchAnswer } from '@/utils/match';
 import type { AnswerPayload, AskItem, Status, ToBackground, ToContent } from '@/utils/messages';
@@ -6,7 +7,7 @@ import { buildPrompt } from '@/utils/text';
 
 const CACHE_LIMIT = 300;
 const MIN_GAP_MS = 2500; // between two searches, to stay polite and avoid CAPTCHAs
-const ANSWER_TIMEOUT_MS = 25_000;
+const ANSWER_TIMEOUT_MS = 20_000;
 const NOT_AI_PAGE_MS = 6_000; // loaded, but no AI Mode markup at all for this long = error page
 const POLL_MS = 600;
 const STABLE_MS = 1200; // text unchanged this long + Google's "complete" flag
@@ -34,7 +35,7 @@ let cache: Map<string, AnswerPayload> | null = null;
 
 async function getCache(): Promise<Map<string, AnswerPayload>> {
   if (!cache) {
-    const raw = await chrome.storage.session.get('cache');
+    const raw = await browser.storage.session.get('cache');
     cache = new Map(Object.entries((raw.cache as Record<string, AnswerPayload>) ?? {}));
   }
   return cache;
@@ -45,37 +46,51 @@ async function putCache(a: AnswerPayload) {
   c.delete(a.key);
   c.set(a.key, a);
   while (c.size > CACHE_LIMIT) c.delete(c.keys().next().value!);
-  await chrome.storage.session.set({ cache: Object.fromEntries(c) });
+  await browser.storage.session.set({ cache: Object.fromEntries(c) });
 }
 
 // ---------- the reused AI Mode tab
 
+/**
+ * Ask Chrome not to discard the AI tab to save memory. Firefox doesn't support
+ * this property everywhere, so it's a separate call whose failure is ignored
+ * (never bundled with the navigation, which must not fail because of it).
+ */
+function keepLoaded(tabId: number) {
+  try {
+    browser.tabs.update(tabId, { autoDiscardable: false } as Parameters<typeof browser.tabs.update>[1]).catch(() => {});
+  } catch {
+    /* unsupported property threw synchronously */
+  }
+}
+
 /** Navigates our own background tab to `url`, or opens one. Returns its id. */
 async function openInAiTab(url: string): Promise<number> {
-  const { aiTabId } = (await chrome.storage.session.get('aiTabId')) as { aiTabId?: number };
+  const { aiTabId } = (await browser.storage.session.get('aiTabId')) as { aiTabId?: number };
   if (aiTabId != null) {
     try {
-      const tab = await chrome.tabs.get(aiTabId);
+      const tab = await browser.tabs.get(aiTabId);
       // Never navigate a tab the user may be reading: if it's the shown tab of its
       // window (focused or not, e.g. on a second monitor), open a fresh one instead.
       if (!tab.active) {
-        await chrome.scripting.executeScript({ target: { tabId: aiTabId }, func: markStale }).catch(() => {});
-        await chrome.tabs.update(aiTabId, { url, active: false, autoDiscardable: false });
+        await browser.scripting.executeScript({ target: { tabId: aiTabId }, func: markStale }).catch(() => {});
+        await browser.tabs.update(aiTabId, { url, active: false });
+        keepLoaded(aiTabId);
         return aiTabId;
       }
     } catch {
       /* closed by the user */
     }
   }
-  const tab = await chrome.tabs.create({ url, active: false });
-  await chrome.storage.session.set({ aiTabId: tab.id });
-  chrome.tabs.update(tab.id!, { autoDiscardable: false }).catch(() => {});
+  const tab = await browser.tabs.create({ url, active: false });
+  await browser.storage.session.set({ aiTabId: tab.id });
+  keepLoaded(tab.id!);
   return tab.id!;
 }
 
 async function snapshot(tabId: number, prompt: string): Promise<Snapshot | null> {
   try {
-    const [res] = await chrome.scripting.executeScript({ target: { tabId }, func: snapshotAiMode, args: [prompt] });
+    const [res] = await browser.scripting.executeScript({ target: { tabId }, func: snapshotAiMode, args: [prompt] });
     return (res?.result as Snapshot) ?? null;
   } catch {
     return null; // page mid-navigation
@@ -110,7 +125,7 @@ async function askGoogle(item: AskItem, settings: Settings): Promise<string> {
   let notAiSince = 0;
   while (Date.now() - start < ANSWER_TIMEOUT_MS) {
     const snap = await snapshot(tabId, prompt);
-    if (snap === null && !(await chrome.tabs.get(tabId).catch(() => null))) throw new TabClosed('The AI Mode tab was closed');
+    if (snap === null && !(await browser.tabs.get(tabId).catch(() => null))) throw new TabClosed('The AI Mode tab was closed');
     if (snap?.state === 'blocked') throw new Blocked(BLOCK_TEXT[snap.reason]);
     if (snap?.state === 'not-ai-page') {
       notAiSince ||= Date.now();
@@ -133,7 +148,7 @@ async function askGoogle(item: AskItem, settings: Settings): Promise<string> {
 // ---------- queue
 
 function broadcast(tabs: Iterable<number>, msg: ToContent) {
-  for (const id of tabs) chrome.tabs.sendMessage(id, msg).catch(() => {});
+  for (const id of tabs) browser.tabs.sendMessage(id, msg).catch(() => {});
 }
 
 async function pump() {
@@ -150,7 +165,7 @@ async function pump() {
       if (Date.now() < blockedUntil) {
         await sleep(Math.min(3000, blockedUntil - Date.now()));
         // resume as soon as the user has cleared the CAPTCHA/consent page in the tab
-        const { aiTabId } = (await chrome.storage.session.get('aiTabId')) as { aiTabId?: number };
+        const { aiTabId } = (await browser.storage.session.get('aiTabId')) as { aiTabId?: number };
         const snap = aiTabId != null ? await snapshot(aiTabId, '') : null;
         if (snap && snap.state !== 'blocked') blockedUntil = 0;
         continue;
@@ -228,7 +243,12 @@ function status(): Status {
 }
 
 export default defineBackground(() => {
-  chrome.runtime.onMessage.addListener((msg: ToBackground, sender, sendResponse) => {
+  // First install: open the settings with a short "getting started" note.
+  browser.runtime.onInstalled.addListener(({ reason }) => {
+    if (reason === 'install') void browser.tabs.create({ url: browser.runtime.getURL('/options.html#welcome') });
+  });
+
+  browser.runtime.onMessage.addListener((msg: ToBackground, sender, sendResponse) => {
     const tabId = sender.tab?.id;
     switch (msg.type) {
       case 'ask':
@@ -246,8 +266,8 @@ export default defineBackground(() => {
         cache = new Map();
         lastError = undefined;
         blockedUntil = 0;
-        void chrome.storage.session.remove('cache').then(async () => {
-          for (const t of await chrome.tabs.query({})) if (t.id != null) chrome.tabs.sendMessage(t.id, { type: 'reset' } satisfies ToContent).catch(() => {});
+        void browser.storage.session.remove('cache').then(async () => {
+          for (const t of await browser.tabs.query({})) if (t.id != null) browser.tabs.sendMessage(t.id, { type: 'reset' } satisfies ToContent).catch(() => {});
           sendResponse({ ok: true });
         });
         return true;
@@ -255,11 +275,11 @@ export default defineBackground(() => {
     return false;
   });
 
-  chrome.tabs.onRemoved.addListener((tabId) => {
+  browser.tabs.onRemoved.addListener((tabId) => {
     for (const job of [...pending.values()]) if (job.tabs.has(tabId)) forget([job.item.key], tabId);
   });
 
-  chrome.storage.onChanged.addListener((changes, area) => {
+  browser.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.settings && !(changes.settings.newValue as Settings | undefined)?.enabled) {
       queue.length = 0;
       pending.clear();

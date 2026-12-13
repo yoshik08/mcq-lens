@@ -111,6 +111,32 @@ customElements.define('quiz-card', class extends HTMLElement {
   },
 };
 
+const opts4 = (prefix, i) => [0, 1, 2, 3].map((k) => (k === rightIndex(i) ? token(prefix, i) : `${prefix}-${i}-x${k}`));
+
+Object.assign(PAGES, {
+  // bare "<input> text<br>" markup: options are text ranges, not elements
+  bare() {
+    return head('Bare inputs') + '<form>' + [1, 2].map((i) =>
+      `<p>Q${i}. Which option says ${token('BARE', i)}?</p>\n` +
+      opts4('BARE', i).map((o) => `<input type="radio" name="b${i}"> <span class="t">${o}</span><br>`).join('\n')
+    ).join('\n') + '</form></body></html>';
+  },
+  // radio in its own table cell, text in the next cell
+  table() {
+    return head('Table quiz') + [1, 2].map((i) =>
+      `<table data-q="TABLE-${i}"><tr><td colspan="2">${i}. Which option says ${token('TABLE', i)}?</td></tr>` +
+      opts4('TABLE', i).map((o) => `<tr><td><input type="radio" name="t${i}"></td><td>${o}</td></tr>`).join('') + '</table><br>'
+    ).join('\n') + '</body></html>';
+  },
+  // dropdowns with a placeholder
+  select() {
+    return head('Dropdown quiz') + [1, 2].map((i) =>
+      `<p><label for="s${i}">Which option says ${token('SELECT', i)}?</label><br>` +
+      `<select id="s${i}"><option value="">Choose...</option>${opts4('SELECT', i).map((o) => `<option>${o}</option>`).join('')}</select></p>`
+    ).join('\n') + '</body></html>';
+  },
+});
+
 export function stressPage(url) {
   const name = url.pathname.split('/')[2];
   return PAGES[name]?.(url) ?? null;

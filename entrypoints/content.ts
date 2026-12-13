@@ -1,3 +1,4 @@
+import { browser } from 'wxt/browser';
 import { extractMcqs, type ExtractedMcq } from '@/utils/extract';
 import type { AnswerPayload, ToBackground, ToContent } from '@/utils/messages';
 import { Overlay, type OverlayItem } from '@/utils/overlay';
@@ -26,7 +27,7 @@ export default defineContentScript({
     const MAX_RETRIES = 2;
     let statusText = '';
 
-    const send = (msg: ToBackground) => chrome.runtime.sendMessage(msg).catch(() => {});
+    const send = (msg: ToBackground) => browser.runtime.sendMessage(msg).catch(() => {});
 
     function render() {
       if (!overlay) return;
@@ -46,7 +47,7 @@ export default defineContentScript({
     }
 
     let debug = false;
-    chrome.storage.local.get('debug').then((r) => (debug = !!r.debug));
+    browser.storage.local.get('debug').then((r) => (debug = !!r.debug));
 
     function scan() {
       if (!settings || document.hidden) return;
@@ -148,7 +149,7 @@ export default defineContentScript({
       else stop();
     }
 
-    chrome.runtime.onMessage.addListener((msg: ToContent) => {
+    browser.runtime.onMessage.addListener((msg: ToContent) => {
       if (!settings) return;
       if (msg.type === 'answer') {
         const a = msg.answer;
@@ -178,7 +179,7 @@ export default defineContentScript({
       }
     });
 
-    chrome.storage.onChanged.addListener((changes, area) => {
+    browser.storage.onChanged.addListener((changes, area) => {
       if (area === 'local' && changes.settings) void apply();
     });
 

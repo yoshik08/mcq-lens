@@ -1,6 +1,6 @@
 # MCQ Lens: technical notes
 
-Contents: [How it works](#how-it-works) · [Finding questions](#finding-questions) · [The overlay](#the-overlay) · [Keeping up with the page](#keeping-up-with-the-page) · [Talking to AI Mode](#talking-to-ai-mode) · [Failure handling](#failure-handling) · [Tests](#tests) · [Layout](#layout) · [If Google changes AI Mode](#if-google-changes-ai-mode)
+Contents: [How it works](#how-it-works) · [Firefox](#firefox) · [Finding questions](#finding-questions) · [The overlay](#the-overlay) · [Keeping up with the page](#keeping-up-with-the-page) · [Talking to AI Mode](#talking-to-ai-mode) · [Failure handling](#failure-handling) · [Tests](#tests) · [Layout](#layout) · [If Google changes AI Mode](#if-google-changes-ai-mode)
 
 ## How it works
 
@@ -19,6 +19,17 @@ draw highlight + panel       ◀── answer   match "B) Paris" / "B" / "Paris"
 ```
 
 Built with [WXT](https://wxt.dev) (Manifest V3, TypeScript, Vite).
+
+## Firefox
+
+One codebase; WXT builds `.output/chrome-mv3` and `.output/firefox-mv3`. Differences that matter:
+
+- All extension calls go through `browser` from `wxt/browser` (Chrome's `chrome.*` on Chrome, Firefox's native promise API on Firefox).
+- Firefox MV3 has no service worker: the background is an event page (`background.scripts`). Firefox can suspend it when idle, the same as Chrome stopping its worker; pages re-ask unanswered questions after 45 s.
+- `tabs.update({ autoDiscardable })` is Chrome-only, so it's a separate call whose failure is ignored, never part of the navigation.
+- Firefox lets users withhold or revoke MV3 site access. The popup checks `permissions.contains({ origins: ['<all_urls>'] })` and offers **Grant access**.
+- Manifest (Firefox only): `browser_specific_settings.gecko.id = mcq-lens@yoshik.xyz`, `strict_min_version 140.0` (Android 142.0, needed for the data-collection key), `data_collection_permissions.required = ["websiteContent"]`, because question text goes to Google.
+- Requires Firefox 140+, which brings the Popover API (top layer), `checkVisibility`, `color-mix`, `storage.session` and `scripting.executeScript({ func, args })`.
 
 ## Finding questions
 
@@ -89,9 +100,13 @@ Before anything leaves the page, `utils/redact.ts` replaces e-mail addresses, li
 | `npm run e2e` | 41 browser checks, headless, with the built extension and a mock AI Mode. Highlights are verified from screenshot pixels because the overlay is a closed shadow root. |
 | `npm run e2e:hidden` | No Playwright (it fakes `visibilityState`). Chromium off-screen over the raw DevTools protocol; confirms answers arrive while the AI tab is genuinely hidden. |
 | `npm run stress` | 14 sections: 40-question page, two tabs, innerHTML re-renders, DOM churn, a 5,000-paragraph page, hostile CSS/JS, shadow DOM, iframes, provider failures, CAPTCHA, AI tab closed, user viewing the AI tab, worker killed, toggle spam, idle cost |
-| `npm run test:all` | all of the above |
+| `npm run e2e:firefox` | The Firefox suite: the built add-on in real Firefox (headless) via Puppeteer + WebDriver BiDi: the base checks plus layouts, hostile page, re-render, 15 questions, failures, CAPTCHA, closed tab, hidden AI tab and toggle spam. It needs `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1` (set by the script) to reach the add-on's own pages, and pins the add-on's UUID with the `extensions.webextensions.uuids` pref. |
+| `npm run lint:firefox` | Mozilla's `addons-linter` (what AMO runs on upload), warnings as errors |
+| `npm run test:all` | all of the above, both browsers |
 | `node tests/e2e/live-google.mjs` | real Google in a fresh signed-out profile (usually gets a CAPTCHA) |
 | `node scripts/screenshots.mjs` | the README screenshots |
+| `node scripts/store-assets.mjs` | store screenshots (1280×800) and promo tiles |
+| `npm run zip` | store packages: `mcq-lens-<v>-chrome.zip`, `-firefox.zip`, `-sources.zip` |
 
 The mock AI Mode (`tests/e2e/serve.mjs`) copies Google's markup and its complete-flag-first streaming order. It can also be slow, stuck, nonsensical, return HTTP 500, or redirect to a CAPTCHA.
 
